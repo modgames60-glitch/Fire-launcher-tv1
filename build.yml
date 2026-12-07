@@ -1,0 +1,46 @@
+name: Build FireTV Launcher APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Organize Flat Files into Android Structure
+        run: |
+          mkdir -p app/src/main/java/com/macedo/firelauncher
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          mv app_build.gradle app/build.gradle
+          mv AndroidManifest.xml app/src/main/AndroidManifest.xml
+          mv MainActivity.java app/src/main/java/com/macedo/firelauncher/MainActivity.java
+          mv activity_main.xml app/src/main/res/layout/activity_main.xml
+          mv item_app.xml app/src/main/res/layout/item_app.xml
+          echo '<resources><style name="AppTheme" parent="android:Theme.Material.NoActionBar.Fullscreen"><item name="android:windowBackground">#0A0A0C</item></style></resources>' > app/src/main/res/values/styles.xml
+
+      - name: Initialize Gradle Wrapper
+        run: gradle wrapper --gradle-version 8.4
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FireTV-Minimal-Launcher
+          path: app/build/outputs/apk/debug/app-debug.apk
